@@ -61,7 +61,7 @@ const SPECIALIZATION_CUTOFFS = [
   {
     specialization: 'MS General Surgery',
     cutoffGroup: 'GM',
-    cutoffs: { 2022: '6500 - 18200', 2023: '2500 - 19100', 2024: '4800 - 19800', 2025: '5100 - 20500' },
+    cutoffs: { 2022: '6500 - 18200', 2023: '2500 - 19100', 2024: '4800 - 19800', 2025: '5100 - 20500', 2026: '14,012 (R1) - 15,964 (R2)' },
     collegeNote: '2025 also has same college name list',
     collegeLists: [
       { year: 2024, colleges: SURGERY_GM_COLLEGES }
@@ -169,7 +169,7 @@ const SPECIALIZATION_CUTOFFS = [
 const EXACT_CATEGORY_CUTOFFS = [
   ['MD Paediatrics', 'ME', '22,000 - 30,000', '24,000 - 32,000', '25,000 - 35,000', '26,000 - 38,000'],
   ['MS OBGYN', 'ME', '25,000 - 33,000', '28,000 - 35,000', '29,000 - 38,000', '31,000 - 41,000'],
-  ['MS Orthopaedics', 'GM', '', '18,900', '20,150', '21,459'],
+  ['MS Orthopaedics', 'GM', '', '18,900', '20,150', '21,459', '19,430 (R2) - 27,216 (R1)'],
   ['MS Orthopaedics', '2A / 2AG', '', '15,800', '16,702', '17,900'],
   ['MS Orthopaedics', 'OBC', '', '20,100', '21,400', '22,800'],
   ['MS Orthopaedics', 'ME', '', '', '', ''],
@@ -186,10 +186,16 @@ const EXACT_CATEGORY_CUTOFFS = [
   ['MD Pharmacology', '2A / 2AG', '', '2,01,000', '2,15,000', '2,29,000'],
   ['MD Pharmacology', 'OBC', '', '2,05,000', '2,18,000', '2,31,000'],
   ['MD Pharmacology', 'ME', '', '', '', '']
-].map(([specialization, cutoffGroup, cutoff2022, cutoff2023, cutoff2024, cutoff2025]) => ({
+].map(([specialization, cutoffGroup, cutoff2022, cutoff2023, cutoff2024, cutoff2025, cutoff2026]) => ({
   specialization,
   cutoffGroup,
-  cutoffs: { 2022: cutoff2022, 2023: cutoff2023, 2024: cutoff2024, 2025: cutoff2025 }
+  cutoffs: {
+    2022: cutoff2022,
+    2023: cutoff2023,
+    2024: cutoff2024,
+    2025: cutoff2025,
+    ...(cutoff2026 ? { 2026: cutoff2026 } : {})
+  }
 }));
 
 SPECIALIZATION_CUTOFFS.push(...EXACT_CATEGORY_CUTOFFS);
@@ -827,6 +833,126 @@ const renderRankBandSection = (entry) => {
   `;
 };
 
+const AIQ_CLOSING_RANKS = {
+  "MS General Surgery": {
+    title: "MS General Surgery — AIQ (MCC) Closing Ranks (Open / General)",
+    subtitle: "2025 (Final/Later Rounds) vs. 2026 (Up to Round 2 / Nov 20, 2026)",
+    note: '("Rank drop" = closing at a higher AIR number)',
+    overallContext: "2026 R1: ~14,012 | 2026 R2: ~15,964 | 2025 Final: ~24,781",
+    states: [
+      {
+        state: "1. Andhra Pradesh",
+        closing2025: "~15,357 (final/later AIQ round)",
+        closing2026: "~12,038 (as of Round 2)",
+        trend: "2026 Round 2 is currently 3,319 ranks tighter than 2025's final cutoff, with Round 3 & stray rounds still remaining."
+      },
+      {
+        state: "2. Telangana",
+        closing2025: "~11,968 (Round 3) / up to ~18,418 (later AIQ range)",
+        closing2026: "~9,767 (as of Round 1)",
+        trend: "Early 2026 rounds are tighter than 2025's later movement; Telangana also has fewer government seats (139 vs. AP's 203 and Karnataka's 211)."
+      },
+      {
+        state: "3. Karnataka",
+        closing2025: "~7,249 (R1 Govt Open) / ~2,574–18,043 across AIQ/MNG lists",
+        closing2026: "~11,439 (as of Round 1)",
+        trend: "Karnataka's total MS General Surgery seats rose from 676 to 789 in 2026–27 (97 AIQ seats in MCC matrix), supporting deeper early movement."
+      },
+      {
+        state: "Overall Context (All-India MCC Open)",
+        closing2025: "~24,781 (Final)",
+        closing2026: "R1: ~14,012 | R2: ~15,964",
+        trend: "Benchmark All-India Open cutoffs across early vs final counseling rounds (R1 to R2 movement: ~1,952 ranks)."
+      }
+    ]
+  },
+  "MS Orthopaedics": {
+    title: "MS Orthopaedics — AIQ (MCC) Closing Ranks (Open / General)",
+    subtitle: "2025 vs. 2026 (Up to Round 2 / Nov 20, 2026)",
+    note: '("Rank drop" = closing at a higher AIR number)',
+    overallContext: "2026 Round 1: up to ~27,216 | 2026 Round 2: ~19,430 (across 229 colleges, ~3,649 total MS Orthopaedics seats in India)",
+    states: [
+      {
+        state: "1. Andhra Pradesh",
+        closing2025: "~11,953 in Round 1 (later rounds open further down as candidates upgrade)",
+        closing2026: "Still moving through Round 2 (Nov 20, 2026), with Round 3 & stray rounds ahead",
+        trend: "AP has ~32 colleges offering MS Orthopaedics, with major rank movement typically occurring in Round 3 and Stray Vacancy rounds."
+      },
+      {
+        state: "2. Telangana",
+        closing2025: "Gandhi Medical College: inside ~2,400–3,000s in early rounds (broader state movement across later rounds)",
+        closing2026: "NIMS Hyderabad: ~3,793 | Osmania Medical College: ~9,859 (as of Round 2)",
+        trend: "Telangana has ~35 colleges for MS Orthopaedics; top-tier institutes stay tight while broader movement depends on Round 3 and stray rounds."
+      },
+      {
+        state: "3. Karnataka",
+        closing2025: "Sanjay Gandhi Institute: ~1,800s–2,500s (R1 Open, wider movement across state/later rounds)",
+        closing2026: "BMCRI: ~5,474 | Sanjay Gandhi: ~5,936 | Mysore Medical College: ~7,081 (as of Round 2)",
+        trend: "Karnataka leads southern states in seat volume (~64 colleges and ~309 seats), giving strong depth once early-round seats settle."
+      },
+      {
+        state: "Overall Context (All-India MCC Open)",
+        closing2025: "Available across 229 colleges (~3,649 total seats in India)",
+        closing2026: "R1: up to ~27,216 | R2: ~19,430",
+        trend: "Benchmark across 229 colleges, ~3,649 total MS Orthopaedics seats in India."
+      }
+    ]
+  }
+};
+
+const renderAiqComparisonSection = (entry) => {
+  const branchKey = Object.keys(AIQ_CLOSING_RANKS).find(
+    (name) => normalizeBranch(name) === normalizeBranch(entry.specialization)
+  );
+  if (!branchKey) return '';
+  const data = AIQ_CLOSING_RANKS[branchKey];
+  if (!data) return '';
+
+  const quotaKey = resolveQuotaKey(entry.cutoffGroup);
+  if (quotaKey !== 'GM') return '';
+
+  const rows = data.states.map((item) => `
+    <tr>
+      <td class="aiq-state-cell">${item.state}</td>
+      <td class="aiq-cutoff-cell">${item.closing2025}</td>
+      <td class="aiq-cutoff-cell highlight-cell">${item.closing2026}</td>
+      <td class="aiq-trend-cell">${item.trend}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <div class="branch-allotment-wrap aiq-comparison-wrap">
+      <div class="aiq-header">
+        <div class="aiq-title-row">
+          <h3 class="aiq-heading">${data.title}</h3>
+          <span class="aiq-badge">2025 vs 2026</span>
+        </div>
+        <p class="aiq-subtitle">${data.subtitle}</p>
+        <p class="aiq-note"><em>${data.note}</em></p>
+        ${data.overallContext ? `
+          <div class="aiq-context-banner">
+            <strong>Overall Context (All-India MCC Open):</strong> ${data.overallContext}
+          </div>
+        ` : ''}
+      </div>
+      <div class="table-wrap aiq-table-wrap">
+        <table class="aiq-table">
+          <thead>
+            <tr>
+              <th style="width: 22%;">State / Region</th>
+              <th style="width: 24%;">2025 AIQ Closing</th>
+              <th style="width: 24%;">2026 AIQ Closing</th>
+              <th style="width: 30%;">Trend & Key Insights</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+};
 
 const renderCutoffCell = (entry, year) => {
   const value = entry.cutoffs[year] || '';
@@ -889,6 +1015,9 @@ const renderResults = (query = '') => {
     return;
   }
 
+  const has2026InMatches = matches.some((entry) => entry.cutoffs && entry.cutoffs[2026]);
+  const displayedYears = has2026InMatches ? [...DISPLAYED_YEARS, 2026] : DISPLAYED_YEARS;
+
   const rows = matches.map((entry) => {
     const specialization = entry.specialization;
     return `
@@ -905,17 +1034,18 @@ const renderResults = (query = '') => {
             <thead>
               <tr>
                 <th>Specialization</th>
-                ${DISPLAYED_YEARS.map((year) => `<th>${year} Cutoff</th>`).join('')}
+                ${displayedYears.map((year) => `<th>${year} Cutoff</th>`).join('')}
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td>${specialization}</td>
-                ${DISPLAYED_YEARS.map((year) => renderCutoffCell(entry, year)).join('')}
+                ${displayedYears.map((year) => renderCutoffCell(entry, year)).join('')}
               </tr>
             </tbody>
           </table>
         </div>
+        ${renderAiqComparisonSection(entry)}
         ${renderCategoryColleges(entry)}
         ${renderRankBandSection(entry)}
       </article>

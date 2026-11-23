@@ -482,6 +482,113 @@ th {
   border-left: 3px solid var(--muted);
 }
 
+.aiq-comparison-wrap {
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--border);
+}
+
+.aiq-header {
+  margin-bottom: 0.85rem;
+}
+
+.aiq-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.aiq-heading {
+  display: inline-block;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: var(--panel-alt);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.aiq-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+
+.aiq-subtitle {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 0.86rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.aiq-note {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.aiq-context-banner {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  background: var(--panel-alt);
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.aiq-table-wrap {
+  margin-top: 0.6rem;
+}
+
+.aiq-table th {
+  background: var(--panel-alt);
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.aiq-table td {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  vertical-align: top;
+}
+
+.aiq-state-cell {
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.aiq-cutoff-cell {
+  font-weight: 600;
+}
+
+.aiq-cutoff-cell.highlight-cell {
+  font-weight: 700;
+  color: var(--primary-strong);
+  background: rgba(23, 99, 77, 0.06);
+}
+
+body[data-theme='dark'] .aiq-cutoff-cell.highlight-cell {
+  background: rgba(121, 182, 156, 0.12);
+}
+
+.aiq-trend-cell {
+  color: var(--text);
+}
+
 .empty-state {
   padding: 1rem 0.2rem;
   color: var(--muted);
