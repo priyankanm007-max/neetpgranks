@@ -1,939 +1,708 @@
-const SURGERY_OBC_COLLEGES = [
-  'Bangalore Medical College & Research Institute (G)',
-  'BGS Global Institute of Medical Sciences (P)',
-  'Chamarajanagar Institute of Medical Sciences (G)',
-  'Father Muller Medical College (P)',
-  'JJM Medical College (P)',
-  'K.V.G. Medical College (P)',
-  'Karnataka Institute of Medical Sciences, Hubballi (G)',
-  'Kempegowda Institute of Medical Sciences (P)',
-  'Kodagu Institute of Medical Sciences (G)',
-  'M.S. Ramaiah Medical College (D)',
-  'S. Nijalingappa Medical College (P)',
-  'Shri Atal Bihari Vajpayee Medical College (G)',
-  'Vijayanagara Institute of Medical Sciences (G)'
-];
+/**
+ * MS General Surgery — All-India Government Medical Colleges Explorer
+ * Connects to the FastAPI + MongoDB backend at http://127.0.0.1:8001
+ * with seamless offline fallback to local state-wise Government college data.
+ */
 
-const SURGERY_GM_COLLEGES = [
-  'BGS Global Institute of Medical Sciences (P)',
-  'Chamarajanagar Institute of Medical Sciences (G)',
-  'Dr. Chandramma Dayananda Sagar Institute (D)',
-  'East Point College of Medical Sciences (P)',
-  'Father Muller Medical College (P)',
-  'Hassan Institute of Medical Sciences (G)',
-  'JJM Medical College (P)',
-  'Kanachur Institute of Medical Sciences (P)',
-  'Karnataka Institute of Medical Sciences, Hubballi (G)',
-  'Karwar Institute of Medical Sciences (G)',
-  'Kempegowda Institute of Medical Sciences (P)',
-  'M.S. Ramaiah Medical College (D)',
-  'Mahadevappa Rampure Medical College (P)',
-  'Mandya Institute of Medical Sciences (G)',
-  'Raichur Institute of Medical Sciences (G)',
-  'S.S. Institute of Medical Sciences (P)',
-  'Sapthagiri Institute of Medical Sciences (D)',
-  'Shri Atal Bihari Vajpayee Medical College (G)',
-  'Srinivas Institute of Medical Sciences (D)',
-  'Vydehi Institute of Medical Sciences (P)'
-];
+const API_BASE_URL = 'http://127.0.0.1:8001';
+const OFFLINE_SHORTLIST_KEY = 'neetpg_surgery_govt_shortlist_v1';
 
-const SPECIALIZATION_CUTOFFS = [
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '1200 - 3200', 2023: '1100 - 3600', 2024: '1380 - 3850', 2025: '1450 - 4100' }
-  },
-  {
-    specialization: 'MD General Medicine',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '3500 - 6430', 2023: '380 - 4050', 2024: '2680 - 4200', 2025: '2800 - 4450' }
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '900 - 4100', 2023: '940 - 4600', 2024: '2100 - 4800', 2025: '2250 - 5100' }
-  },
-  {
-    specialization: 'MD Paediatrics',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '4200 - 9910', 2023: '1520 - 10800', 2024: '3100 - 11200', 2025: '3300 - 11800' }
-  },
-  {
-    specialization: 'MS General Surgery',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '6500 - 18200', 2023: '2500 - 19100', 2024: '4800 - 19800', 2025: '5100 - 20500', 2026: '14,012 (R1) - 15,964 (R2)' },
-    collegeNote: '2025 also has same college name list',
-    collegeLists: [
-      { year: 2024, colleges: SURGERY_GM_COLLEGES }
-    ]
-  },
-  {
-    specialization: 'MS OBGYN',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '5800 - 12100', 2023: '3220 - 12600', 2024: '6200 - 13100', 2025: '6500 - 13800' }
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '11500-30200', 2023: '3660 - 31600', 2024: '13500-33000', 2025: '14200-34500' }
-  },
-  {
-    specialization: 'MD Pathology',
-    cutoffGroup: 'GM',
-    cutoffs: { 2022: '28000-34570', 2023: '24900-75900', 2024: '26000-81000', 2025: '27500-85000' }
-  },
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '1800 - 4500', 2023: '450 - 5200', 2024: '1200 - 5400', 2025: '1300 - 5700' }
-  },
-  {
-    specialization: 'MD General Medicine',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '2800 - 7100', 2023: '1100 - 7930', 2024: '1940 - 8200', 2025: '2100 - 8600' }
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '2000 - 7800', 2023: '2100 - 8780', 2024: '2140 - 9100', 2025: '2300 - 9500' }
-  },
-  {
-    specialization: 'MD Paediatrics',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '5500 - 13800', 2023: '3200 - 14500', 2024: '8500 - 15100', 2025: '8900 - 15800' }
-  },
-  {
-    specialization: 'MS OBGYN',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '8100 - 15900', 2023: '5100 - 16800', 2024: '6200 - 17400', 2025: '6600 - 18100' }
-  },
-  {
-    specialization: 'MD Pathology',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '35000-82000', 2023: '24900-88000', 2024: '26000-92000', 2025: '28000-96000' }
-  },
-  {
-    specialization: 'MS General Surgery',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '9200 - 20500', 2023: '4800 - 21800', 2024: '7700 - 22400', 2025: '8200 - 23100' },
-    collegeCategory: 'OBC',
-    collegeLists: [
-      { year: 2024, colleges: SURGERY_OBC_COLLEGES }
-    ],
-    collegeNote: '2025 also has same college name list'
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: '2A / 2AG / OBC',
-    cutoffs: { 2022: '16000-35000', 2023: '12900-38000', 2024: '13500-39200', 2025: '14100-41000' }
-  },
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: 'ME',
-    cutoffs: { 2022: '10500-16000', 2023: '12000-18000', 2024: '7100', 2025: '7850' }
-  },
-  {
-    specialization: 'MD General Medicine',
-    cutoffGroup: 'ME',
-    cutoffs: { 2022: '12800-20000', 2023: '14000-22000', 2024: '15100-25000', 2025: '16000-27500' }
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: 'ME',
-    cutoffs: { 2022: '14000-22500', 2023: '16900-25000', 2024: '18000-28000', 2025: '19200-30000' }
-  },
-  {
-    specialization: 'MS General Surgery',
-    cutoffGroup: 'ME',
-    cutoffs: { 2022: '28000-38000', 2023: '35000-42000', 2024: '38000-45000', 2025: '40000-48000' },
-    collegeLists: [
-      {
-        year: 2024,
-        colleges: [
-          'AJ Institute of Medical Sciences (P)',
-          'Kanachur Institute of Medical Sciences (P)',
-          'K.V.G. Medical College (P)',
-          'Srinivas Institute of Medical Sciences (D)'
-        ]
-      }
-    ],
-    collegeNote: '2025 also has same college name list'
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: 'ME',
-    cutoffs: { 2022: '45000-58000', 2023: '51500-62000', 2024: '55000-68000', 2025: '58000-72000' }
-  }
-];
-
-const EXACT_CATEGORY_CUTOFFS = [
-  ['MD Paediatrics', 'ME', '22,000 - 30,000', '24,000 - 32,000', '25,000 - 35,000', '26,000 - 38,000'],
-  ['MS OBGYN', 'ME', '25,000 - 33,000', '28,000 - 35,000', '29,000 - 38,000', '31,000 - 41,000'],
-  ['MS Orthopaedics', 'GM', '', '18,900', '20,150', '21,459', '19,430 (R2) - 27,216 (R1)'],
-  ['MS Orthopaedics', '2A / 2AG', '', '15,800', '16,702', '17,900'],
-  ['MS Orthopaedics', 'OBC', '', '20,100', '21,400', '22,800'],
-  ['MS Orthopaedics', 'ME', '', '', '', ''],
-  ['MD Emergency Medicine', 'GM', '', '15,100', '16,300', '17,558'],
-  ['MD Emergency Medicine', '2A / 2AG', '', '18,200', '19,500', '20,800'],
-  ['MD Emergency Medicine', 'OBC', '', '17,400', '18,900', '19,950'],
-  ['MD Emergency Medicine', 'ME', '', '', '', ''],
-  ['MD Pathology', 'ME', '95,000 - 1,10,000', '1,10,000 - 1,25,000', '1,15,000 - 1,35,000', '1,20,000 - 1,45,000'],
-  ['MD Community Medicine (PSM)', 'GM', '', '1,85,000', '1,98,000', '2,11,980'],
-  ['MD Community Medicine (PSM)', '2A / 2AG', '', '1,92,000', '2,05,000', '2,18,500'],
-  ['MD Community Medicine (PSM)', 'OBC', '', '1,90,000', '2,02,000', '2,15,000'],
-  ['MD Community Medicine (PSM)', 'ME', '', '', '', ''],
-  ['MD Pharmacology', 'GM', '', '1,95,000', '2,10,000', '2,26,282'],
-  ['MD Pharmacology', '2A / 2AG', '', '2,01,000', '2,15,000', '2,29,000'],
-  ['MD Pharmacology', 'OBC', '', '2,05,000', '2,18,000', '2,31,000'],
-  ['MD Pharmacology', 'ME', '', '', '', '']
-].map(([specialization, cutoffGroup, cutoff2022, cutoff2023, cutoff2024, cutoff2025, cutoff2026]) => ({
-  specialization,
-  cutoffGroup,
-  cutoffs: {
-    2022: cutoff2022,
-    2023: cutoff2023,
-    2024: cutoff2024,
-    2025: cutoff2025,
-    ...(cutoff2026 ? { 2026: cutoff2026 } : {})
-  }
-}));
-
-SPECIALIZATION_CUTOFFS.push(...EXACT_CATEGORY_CUTOFFS);
-
-const SAME_2025_COLLEGE_LISTS = [
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mysore Medical College (G)', 'S.S. Institute of Medical Sciences (P)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mysore Medical College (G)', 'S. Nijalingappa Medical College (P)', 'Vijayanagara Institute of Medical Sciences (G)']
-  },
-  {
-    specialization: 'MD Radio-Diagnosis',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'K.V.G. Medical College (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mandya Institute of Medical Sciences (G)', 'Mysore Medical College (G)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mysore Medical College (G)']
-  },
-  {
-    specialization: 'MD Dermatology',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'Kanachur Institute of Medical Sciences (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Subbaiah Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Paediatrics',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Dr. BR Ambedkar Medical College (P)', 'Father Muller Medical College (P)', 'Hassan Institute of Medical Sciences (G)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mandya Institute of Medical Sciences (G)', 'Mysore Medical College (G)', 'S.S. Institute of Medical Sciences (P)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Paediatrics',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Chamarajanagar Institute of Medical Sciences (G)', 'Father Muller Medical College (P)', 'Hassan Institute of Medical Sciences (G)', 'JJM Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'Mysore Medical College (G)', 'Vijayanagara Institute of Medical Sciences (G)']
-  },
-  {
-    specialization: 'MD Paediatrics',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'Kanachur Institute of Medical Sciences (P)', 'K.V.G. Medical College (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MS OBGYN',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Dr. BR Ambedkar Medical College (P)', 'Father Muller Medical College (P)', 'Hassan Institute of Medical Sciences (G)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mandya Institute of Medical Sciences (G)', 'Mysore Medical College (G)', 'S.S. Institute of Medical Sciences (P)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MS OBGYN',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Chamarajanagar Institute of Medical Sciences (G)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'Kodagu Institute of Medical Sciences (G)', 'M.S. Ramaiah Medical College (D)', 'Mysore Medical College (G)', 'Vijayanagara Institute of Medical Sciences (G)']
-  },
-  {
-    specialization: 'MS OBGYN',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'Kanachur Institute of Medical Sciences (P)', 'K.V.G. Medical College (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Chamarajanagar Institute of Medical Sciences (G)', 'Dr. BR Ambedkar Medical College (P)', 'East Point College of Medical Sciences (P)', 'Hassan Institute of Medical Sciences (G)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mandya Institute of Medical Sciences (G)', 'Mysore Medical College (G)', 'S.S. Institute of Medical Sciences (P)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Chamarajanagar Institute of Medical Sciences (G)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'K.V.G. Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'S. Nijalingappa Medical College (P)', 'Shri Atal Bihari Vajpayee Medical College (G)', 'Vijayanagara Institute of Medical Sciences (G)']
-  },
-  {
-    specialization: 'MD Anaesthesiology',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'Kanachur Institute of Medical Sciences (P)', 'K.V.G. Medical College (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Subbaiah Institute of Medical Sciences (P)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Pathology',
-    cutoffGroup: 'GM',
-    collegeCategory: 'GM',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Belagavi Institute of Medical Sciences (G)', 'Dr. BR Ambedkar Medical College (P)', 'Hassan Institute of Medical Sciences (G)', 'JJM Medical College (P)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mandya Institute of Medical Sciences (G)', 'Mysore Medical College (G)', 'S.S. Institute of Medical Sciences (P)', 'Sapthagiri Institute of Medical Sciences (D)', 'Vydehi Institute of Medical Sciences (P)']
-  },
-  {
-    specialization: 'MD Pathology',
-    cutoffGroup: '2A / 2AG / OBC',
-    collegeCategory: 'OBC (2A/2AG)',
-    colleges: ['Bangalore Medical College & Research Institute (G)', 'BGS Global Institute of Medical Sciences (P)', 'Belagavi Institute of Medical Sciences (G)', 'Father Muller Medical College (P)', 'JJM Medical College (P)', 'Karnataka Institute of Medical Sciences, Hubballi (G)', 'Kempegowda Institute of Medical Sciences (P)', 'M.S. Ramaiah Medical College (D)', 'Mysore Medical College (G)', 'Vijayanagara Institute of Medical Sciences (G)']
-  },
-  {
-    specialization: 'MD Pathology',
-    cutoffGroup: 'ME',
-    collegeCategory: 'ME',
-    colleges: ['AJ Institute of Medical Sciences (P)', 'Kanachur Institute of Medical Sciences (P)', 'K.V.G. Medical College (P)', 'Navodaya Medical College (P)', 'Srinivas Institute of Medical Sciences (D)', 'Subbaiah Institute of Medical Sciences (P)', 'Vydehi Institute of Medical Sciences (P)']
-  }
-];
-
-SAME_2025_COLLEGE_LISTS.forEach(({ specialization, cutoffGroup, collegeCategory, colleges }) => {
-  const entry = SPECIALIZATION_CUTOFFS.find((item) => item.specialization === specialization && item.cutoffGroup === cutoffGroup);
-  if (!entry) return;
-  entry.collegeCategory = collegeCategory;
-  entry.collegeLists = [{ year: 2024, colleges }];
-  entry.collegeNote = '2025 also has same college name list';
-});
-
-const DISPLAYED_YEARS = [2022, 2023, 2024, 2025];
-
-const BRANCH_ALLOTMENT_TABLES = [
-  {
-    specialization: 'MD General Medicine',
-    year: 2024,
-    gmColleges: 'Bangalore Medical College & Research Institute (G); Bangalore Baptist Hospital (P); BGS Global Institute of Medical Sciences (P); Dr. BR Ambedkar Medical College (P); East Point College of Medical Sciences (P); Hassan Institute of Medical Sciences (G); JJM Medical College (P); Kempegowda Institute of Medical Sciences (P); M.S. Ramaiah Medical College (D); Mandya Institute of Medical Sciences (G); Mysore Medical College (G); S.S. Institute of Medical Sciences (P); Sapthagiri Institute of Medical Sciences (D); Shri Atal Bihari Vajpayee Medical College (G); Vydehi Institute of Medical Sciences (P)',
-    obcColleges: 'Bangalore Medical College & Research Institute (G); BGS Global Institute of Medical Sciences (P); Hassan Institute of Medical Sciences (G); JJM Medical College (P); Karnataka Institute of Medical Sciences, Hubballi (G); Kempegowda Institute of Medical Sciences (P); M.S. Ramaiah Medical College (D); Mandya Institute of Medical Sciences (G); Mysore Medical College (G); S. Nijalingappa Medical College (P); Vijayanagara Institute of Medical Sciences (G)',
-    meColleges: 'AJ Institute of Medical Sciences (P); Kanachur Institute of Medical Sciences (P); K.V.G. Medical College (P); Navodaya Medical College (P); Srinivas Institute of Medical Sciences (D); Subbaiah Institute of Medical Sciences (P); Vydehi Institute of Medical Sciences (P)'
-  },
-  {
-    specialization: 'MD General Medicine',
-    year: 2025,
-    gmColleges: 'Bangalore Medical College & Research Institute (G); BGS Global Institute of Medical Sciences (P); Father Muller Medical College (P); JJM Medical College (P); Karnataka Institute of Medical Sciences, Hubballi (G); Kempegowda Institute of Medical Sciences (P); M.S. Ramaiah Medical College (D); Mysore Medical College (G); S.S. Institute of Medical Sciences (P); Sapthagiri Institute of Medical Sciences (D); Vydehi Institute of Medical Sciences (P)',
-    obcColleges: 'Bangalore Medical College & Research Institute (P); BGS Global Institute of Medical Sciences (P); Father Muller Medical College (P); JJM Medical College (P); Kempegowda Institute of Medical Sciences (P); M.S. Ramaiah Medical College (D); Mysore Medical College (G); S. Nijalingappa Medical College (P); Vijayanagara Institute of Medical Sciences (G)',
-    meColleges: 'AJ Institute of Medical Sciences (P); K.V.G. Medical College (P); Navodaya Medical College (P); Srinivas Institute of Medical Sciences (D); Vydehi Institute of Medical Sciences (P)'
-  }
-];
-
-const getMatches = (query) => {
-  const searchTerm = normalizeBranch(query);
-  if (!searchTerm) return [];
-  return SPECIALIZATION_CUTOFFS.filter((entry) => normalizeBranch(entry.specialization).includes(searchTerm));
+const OFFLINE_AIQ_COMPARISON = {
+  branch_name: 'MS General Surgery',
+  title: 'MS General Surgery — AIQ (MCC) Govt Closing Ranks (Open / General)',
+  subtitle: '2025 (Final/Later Rounds) vs. 2026 (Up to Round 2; Round 3 Not Yet Done)',
+  note: '("Rank drop" = closing at a higher AIR number)',
+  overall_context:
+    '2026 R1: ~14,012 | 2026 R2: ~15,964 | 2026 R3: Not Yet Done | 2025 Final: ~24,781',
+  states: [
+    {
+      state: '1. Andhra Pradesh',
+      closing_2025: '~15,357 (final/later AIQ round)',
+      closing_2026: '~12,038 (as of Round 2; R3 Not Yet Done)',
+      trend:
+        "2026 Round 2 is currently 3,319 ranks tighter than 2025's final cutoff, with Round 3 & stray rounds still remaining (203 Government seats)."
+    },
+    {
+      state: '2. Telangana',
+      closing_2025: '~11,968 (Round 3) / up to ~18,418 (later AIQ range)',
+      closing_2026: '~9,767 (as of Round 1; R3 Not Yet Done)',
+      trend:
+        "Early 2026 rounds are tighter than 2025's later movement; Telangana also has fewer government seats (139 vs. AP's 203 and Karnataka's 211)."
+    },
+    {
+      state: '3. Karnataka',
+      closing_2025: '~7,249 (R1 Govt Open)',
+      closing_2026: '~11,439 (as of Round 1; R3 Not Yet Done)',
+      trend:
+        'Karnataka holds 211 Government MS General Surgery seats (97 AIQ seats in MCC matrix), supporting deeper early movement.'
+    },
+    {
+      state: 'Overall Context (All-India MCC Open)',
+      closing_2025: '~24,781 (Final)',
+      closing_2026: 'R1: ~14,012 | R2: ~15,964 | R3: Not Yet Done',
+      trend:
+        'Benchmark All-India Open Government AIQ cutoffs across early vs final counseling rounds (R1 to R2 movement: ~1,952 ranks).'
+    }
+  ]
 };
 
-const normalizeBranch = (value) => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ');
-
-const RANK_BAND_20K_TO_29K = {
-  "MD Radio-Diagnosis": {
-    "GM": {
-      "2024": [
-        "Closed before 20k rank range"
-      ],
-      "2025": [
-        "Closed before 20k rank range"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Chamarajanagar Institute of Medical Sciences (G)",
-        "Karwar Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Kodagu Institute of Medical Sciences (G)",
-        "Haveri Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "Yenepoya Medical College (D)",
-        "AJ Institute of Medical Sciences (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "Kanachur Institute of Medical Sciences (P)"
-      ]
-    }
-  },
-  "MD Dermatology": {
-    "GM": {
-      "2024": [
-        "Closed before 20k rank range"
-      ],
-      "2025": [
-        "Closed before 20k rank range"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Hassan Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Vijayanagara Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "Yenepoya Medical College (D)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)"
-      ]
-    }
-  },
-  "MD General Medicine": {
-    "GM": {
-      "2024": [
-        "Closed before 20k rank range"
-      ],
-      "2025": [
-        "Kodagu Institute of Medical Sciences (G)",
-        "Chamarajanagar Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Vijayanagara Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Hassan Institute of Medical Sciences (G)",
-        "Shimoga Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "AJ Institute of Medical Sciences (P)",
-        "Father Muller Medical College (P)",
-        "Yenepoya Medical College (D)",
-        "Al-Ameen Medical College (P)"
-      ],
-      "2025": [
-        "AJ Institute of Medical Sciences (P)",
-        "Father Muller Medical College (P)",
-        "Kanachur Institute of Medical Sciences (P)"
-      ]
-    }
-  },
-  "MD Paediatrics": {
-    "GM": {
-      "2024": [
-        "Closed before 20k rank range"
-      ],
-      "2025": [
-        "Kodagu Institute of Medical Sciences (G)",
-        "Chamarajanagar Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Mandya Institute of Medical Sciences (G)",
-        "Raichur Institute of Medical Sciences (G)",
-        "Hassan Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Vijayanagara Institute of Medical Sciences, Ballari (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Yenepoya Medical College (D)",
-        "Father Muller Medical College (P)",
-        "Al-Ameen Medical College (P)"
-      ],
-      "2025": [
-        "AJ Institute of Medical Sciences (P)",
-        "Father Muller Medical College (P)",
-        "Navodaya Medical College (P)"
-      ]
-    }
-  },
-  "MS General Surgery": {
-    "GM": {
-      "2024": [
-        "Chamarajanagar Institute of Medical Sciences (G)",
-        "Karwar Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Kodagu Institute of Medical Sciences (G)",
-        "Haveri Institute of Medical Sciences (G)",
-        "Yadgiri Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Vijayanagara Institute of Medical Sciences, Ballari (G)",
-        "Shimoga Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Mandya Institute of Medical Sciences (G)",
-        "Hassan Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "AJ Institute of Medical Sciences (P)",
-        "Kanachur Institute of Medical Sciences (P)",
-        "K.V.G. Medical College (P)",
-        "Srinivas Institute of Medical Sciences (D)"
-      ],
-      "2025": [
-        "AJ Institute of Medical Sciences (P)",
-        "Kanachur Institute of Medical Sciences (P)",
-        "K.V.G. Medical College (P)",
-        "Srinivas Institute of Medical Sciences (D)"
-      ]
-    }
-  },
-  "MS OBGYN": {
-    "GM": {
-      "2024": [
-        "Hassan Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)",
-        "Belagavi Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Vijayanagara Institute of Medical Sciences (G)",
-        "Shimoga Institute of Medical Sciences (G)",
-        "Kodagu Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ],
-      "2025": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Mandya Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "Yenepoya Medical College (D)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "Kanachur Institute of Medical Sciences (P)"
-      ]
-    }
-  },
-  "MS Orthopaedics": {
-    "GM": {
-      "2024": [
-        "Chamarajanagar Institute of Medical Sciences (G)",
-        "Karwar Institute of Medical Sciences (G)",
-        "Kodagu Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Hassan Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)",
-        "Haveri Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Karnataka Institute of Medical Sciences, Hubballi (G)",
-        "Vijayanagara Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Mysore Medical College & Research Institute (G)",
-        "Shimoga Institute of Medical Sciences (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "K.V.G. Medical College (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "Srinivas Institute of Medical Sciences (D)"
-      ]
-    }
-  },
-  "MD Emergency Medicine": {
-    "GM": {
-      "2024": [
-        "Mysore Medical College & Research Institute (G)",
-        "Karnataka Institute of Medical Sciences (G)",
-        "Vijayanagara Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Karnataka Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)",
-        "Hassan Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)"
-      ]
-    }
-  },
-  "MD Anaesthesiology": {
-    "GM": {
-      "2024": [
-        "Hassan Institute of Medical Sciences (G)",
-        "Mandya Institute of Medical Sciences (G)",
-        "Belagavi Institute of Medical Sciences (G)",
-        "Karwar Institute of Medical Sciences (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "Shimoga Institute of Medical Sciences (G)",
-        "Hassan Institute of Medical Sciences (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Mysore Medical College & Research Institute (G)",
-        "Karnataka Institute of Medical Sciences, Hubballi (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Indira Gandhi Institute of Child Health (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "AJ Institute of Medical Sciences (P)",
-        "Yenepoya Medical College (D)",
-        "Kanachur Institute of Medical Sciences (P)",
-        "Father Muller Medical College (P)"
-      ],
-      "2025": [
-        "AJ Institute of Medical Sciences (P)",
-        "Al-Ameen Medical College (P)",
-        "K.V.G. Medical College (P)",
-        "Srinivas Institute of Medical Sciences (D)"
-      ]
-    }
-  },
-  "MD Pathology": {
-    "GM": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ]
-    }
-  },
-  "MD Community Medicine (PSM)": {
-    "GM": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ]
-    }
-  },
-  "MD Pharmacology": {
-    "GM": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)",
-        "KIMS Hubballi (G)"
-      ]
-    },
-    "OBC": {
-      "2024": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ],
-      "2025": [
-        "Bangalore Medical College & Research Institute (G)",
-        "Mysore Medical College & Research Institute (G)"
-      ]
-    },
-    "ME": {
-      "2024": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ],
-      "2025": [
-        "Father Muller Medical College (P)",
-        "AJ Institute of Medical Sciences (P)",
-        "St. John's Medical College (P)"
-      ]
-    }
-  }
+// --- APPLICATION STATE ---
+const appState = {
+  apiConnected: false,
+  selectedYear: '2026',
+  stateFilter: 'All',
+  quota: '',
+  search: '',
+  statesList: [],
+  stateGroups: [],
+  totalColleges: 0,
+  totalStates: 0,
+  aiqComparison: null,
+  overview: null,
+  shortlist: []
 };
 
-const resolveQuotaKey = (cutoffGroup) => {
-  const norm = String(cutoffGroup || '').trim().toUpperCase();
-  if (norm === 'GM') return 'GM';
-  if (norm === 'ME') return 'ME';
-  if (norm.includes('OBC') || norm.includes('2A')) return 'OBC';
+// --- HELPERS ---
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const formatRank = (rank) => {
+  if (rank === null || rank === undefined || rank === '') {
+    return '<span class="rank-missing">—</span>';
+  }
+  const num = Number(rank);
+  return Number.isFinite(num)
+    ? `<span class="rank-value">${num.toLocaleString('en-IN')}</span>`
+    : `<span class="rank-value">${escapeHtml(rank)}</span>`;
+};
+
+const resolveCategoryKey = (quota) => {
+  if (!quota) return null;
+  const f = String(quota).trim().toUpperCase();
+  if (!f || f === 'ALL') return null;
+  if (f === 'GM' || f === 'OPEN' || f === 'UR' || f === 'AIQ') return 'OPEN';
+  if (f === 'OBC' || f === '2A / 2AG / OBC') return 'OBC';
+  if (['EWS', 'SC', 'ST'].includes(f)) return f;
   return null;
 };
 
-SPECIALIZATION_CUTOFFS.forEach((entry) => {
-  const branchKey = Object.keys(RANK_BAND_20K_TO_29K).find(
-    (name) => normalizeBranch(name) === normalizeBranch(entry.specialization)
-  );
-  if (!branchKey) return;
-  const quotaKey = resolveQuotaKey(entry.cutoffGroup);
-  if (quotaKey && RANK_BAND_20K_TO_29K[branchKey]?.[quotaKey]) {
-    entry.rankBand20kTo29k = RANK_BAND_20K_TO_29K[branchKey][quotaKey];
+const getCategoryYearCutoffs = (col, yr, cat) => {
+  const yData = (col.cutoffs_by_year && col.cutoffs_by_year[yr]) || {};
+  const byCat = yData.by_category || {};
+  const openEntry = byCat.OPEN || {
+    round_1: yData.round_1 ?? null,
+    round_2: yData.round_2 ?? null,
+    round_3: yData.round_3 ?? null
+  };
+  if (!cat || cat === 'OPEN') return openEntry;
+  return byCat[cat] || { round_1: null, round_2: null, round_3: null };
+};
+
+const fetchWithTimeout = async (url, options = {}, timeoutMs = 4000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
   }
-});
+};
 
-const renderRankBandSection = (entry) => {
-  const quotaData = entry.rankBand20kTo29k || (() => {
-    const branchKey = Object.keys(RANK_BAND_20K_TO_29K).find(
-      (name) => normalizeBranch(name) === normalizeBranch(entry.specialization)
+const setApiStatusBadge = (mode) => {
+  const badge = document.getElementById('apiStatusBadge');
+  if (!badge) return;
+  badge.classList.remove('api-status--live', 'api-status--offline', 'api-status--checking');
+
+  if (mode === 'live') {
+    badge.classList.add('api-status--live');
+    badge.textContent = 'MongoDB Live';
+    badge.title = 'Connected to FastAPI + MongoDB Atlas at 127.0.0.1:8001';
+  } else if (mode === 'offline') {
+    badge.classList.add('api-status--offline');
+    badge.textContent = 'Offline Cache';
+    badge.title = 'Backend unreachable — serving local Government Medical College data';
+  } else {
+    badge.classList.add('api-status--checking');
+    badge.textContent = 'Checking API…';
+  }
+};
+
+// --- OFFLINE FALLBACK BUILDERS ---
+const getOfflineStatesList = () => {
+  const counts = {};
+  (window.GOVT_SURGERY_COLLEGES || []).forEach((col) => {
+    if (col.college_type !== 'G') return;
+    counts[col.state] = (counts[col.state] || 0) + 1;
+  });
+  return Object.keys(counts)
+    .sort()
+    .map((state) => ({ state, college_count: counts[state] }));
+};
+
+const getOfflineGroupedCutoffs = () => {
+  const all = (window.GOVT_SURGERY_COLLEGES || []).filter((c) => c.college_type === 'G');
+  const searchLower = appState.search.trim().toLowerCase();
+  const activeCat = resolveCategoryKey(appState.quota);
+  const sortCat = activeCat || 'OPEN';
+  const yr = appState.selectedYear || '2026';
+
+  const filtered = all.filter((item) => {
+    if (appState.stateFilter && appState.stateFilter !== 'All') {
+      if (item.state.trim().toLowerCase() !== appState.stateFilter.trim().toLowerCase()) {
+        return false;
+      }
+    }
+    if (appState.quota && !activeCat) {
+      if (String(item.quota || '').trim().toUpperCase() !== appState.quota.trim().toUpperCase()) {
+        return false;
+      }
+    }
+    if (searchLower) {
+      const nameMatch = String(item.college_name || '').toLowerCase().includes(searchLower);
+      const cityMatch = String(item.city || '').toLowerCase().includes(searchLower);
+      if (!nameMatch && !cityMatch) return false;
+    }
+    return true;
+  });
+
+  const byState = {};
+  filtered.forEach((col) => {
+    if (!byState[col.state]) byState[col.state] = [];
+    byState[col.state].push(col);
+  });
+
+  const numOrInf = (v) => (v === null || v === undefined ? Number.MAX_SAFE_INTEGER : Number(v));
+
+  const states = Object.keys(byState)
+    .sort()
+    .map((stateName) => {
+      const colleges = byState[stateName].slice().sort((a, b) => {
+        const aCat = getCategoryYearCutoffs(a, yr, sortCat);
+        const bCat = getCategoryYearCutoffs(b, yr, sortCat);
+        const aOpen = getCategoryYearCutoffs(a, yr, 'OPEN');
+        const bOpen = getCategoryYearCutoffs(b, yr, 'OPEN');
+
+        return (
+          numOrInf(aCat.round_1) - numOrInf(bCat.round_1) ||
+          numOrInf(aCat.round_2) - numOrInf(bCat.round_2) ||
+          numOrInf(aOpen.round_1) - numOrInf(bOpen.round_1) ||
+          numOrInf(aOpen.round_2) - numOrInf(bOpen.round_2) ||
+          a.college_name.localeCompare(b.college_name)
+        );
+      });
+      return {
+        state: stateName,
+        college_count: colleges.length,
+        colleges
+      };
+    });
+
+  return {
+    states,
+    total_colleges: filtered.length,
+    total_states: states.length
+  };
+};
+
+const getOfflineOverview = () => {
+  const meta = (window.BRANCH_METADATA && window.BRANCH_METADATA[0]) || {
+    code: 'SURG',
+    name: 'MS General Surgery',
+    type: 'Clinical',
+    categoryGroup: 'Surgical',
+    description:
+      'Surgical management of gastrointestinal, endocrine, breast, trauma, laparoscopic, and acute abdomen conditions across Government Medical Colleges.',
+    lifestyle: 'High Intensity (Long operative hours, emergency calls)',
+    emergencyLoad: 'High',
+    ssScope: 'Surgical Oncology, GI Surgery, Urology, Plastic Surgery, Neurosurgery, CTVS (MCh/DrNB)',
+    privatePractice: 'High (Surgical setups, visiting surgeon)'
+  };
+  const bonds = (window.STATE_BOND_DATA || []).map((b) => ({
+    state: b.state,
+    stipend: b.stipend,
+    bond_duration: b.bondDuration,
+    notes: b.notes
+  }));
+  return {
+    branch_code: meta.code,
+    branch_name: meta.name,
+    type: meta.type,
+    category_group: meta.categoryGroup,
+    description: meta.description,
+    lifestyle: meta.lifestyle,
+    emergency_load: meta.emergencyLoad,
+    ss_scope: meta.ssScope,
+    private_practice: meta.privatePractice,
+    state_bonds: bonds
+  };
+};
+
+const getOfflineShortlist = () => {
+  try {
+    const raw = localStorage.getItem(OFFLINE_SHORTLIST_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((i) => i.college_type === 'G') : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveOfflineShortlist = (items) => {
+  try {
+    localStorage.setItem(OFFLINE_SHORTLIST_KEY, JSON.stringify(items));
+  } catch (err) {
+    console.warn('Unable to persist offline shortlist', err);
+  }
+};
+
+// --- API FETCHING ---
+const checkApiHealth = async () => {
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/health`, {}, 2500);
+    if (!res.ok) return false;
+    const data = await res.json();
+    return data.status === 'ok' && data.database === 'connected';
+  } catch {
+    return false;
+  }
+};
+
+const populateStateDropdown = () => {
+  const select = document.getElementById('stateFilter');
+  if (!select) return;
+  const previous = appState.stateFilter || 'All';
+  const totalCount = appState.statesList.reduce((acc, s) => acc + (s.college_count || 0), 0);
+
+  const options = [
+    `<option value="All">All States — India (${totalCount} Govt Colleges)</option>`,
+    ...appState.statesList.map(
+      (s) =>
+        `<option value="${escapeHtml(s.state)}">${escapeHtml(s.state)} (${s.college_count})</option>`
+    )
+  ];
+  select.innerHTML = options.join('');
+  const matched = appState.statesList.some((s) => s.state === previous);
+  select.value = matched ? previous : 'All';
+  appState.stateFilter = select.value;
+};
+
+const fetchGroupedCutoffs = async () => {
+  if (!appState.apiConnected) {
+    const grouped = getOfflineGroupedCutoffs();
+    appState.stateGroups = grouped.states;
+    appState.totalColleges = grouped.total_colleges;
+    appState.totalStates = grouped.total_states;
+    return;
+  }
+
+  try {
+    const params = new URLSearchParams();
+    params.set('grouped_by_state', 'true');
+    params.set('year', appState.selectedYear);
+    if (appState.stateFilter && appState.stateFilter !== 'All') {
+      params.set('state', appState.stateFilter);
+    }
+    if (appState.quota) {
+      params.set('quota', appState.quota);
+    }
+    if (appState.search.trim()) {
+      params.set('search', appState.search.trim());
+    }
+
+    const res = await fetchWithTimeout(`${API_BASE_URL}/api/v1/cutoffs?${params.toString()}`);
+    if (!res.ok) {
+      throw new Error(`Cutoffs endpoint returned ${res.status}`);
+    }
+
+    const grouped = await res.json();
+    appState.stateGroups = grouped.states || [];
+    appState.totalColleges = grouped.total_colleges || 0;
+    appState.totalStates = grouped.total_states || 0;
+  } catch (err) {
+    console.warn('Switching to offline fallback for state-wise cutoffs:', err);
+    appState.apiConnected = false;
+    setApiStatusBadge('offline');
+    const grouped = getOfflineGroupedCutoffs();
+    appState.stateGroups = grouped.states;
+    appState.totalColleges = grouped.total_colleges;
+    appState.totalStates = grouped.total_states;
+  }
+};
+
+const loadAllExplorerData = async () => {
+  setApiStatusBadge('checking');
+  const isLive = await checkApiHealth();
+  appState.apiConnected = isLive;
+  setApiStatusBadge(isLive ? 'live' : 'offline');
+
+  if (!isLive) {
+    appState.statesList = getOfflineStatesList();
+    populateStateDropdown();
+    const grouped = getOfflineGroupedCutoffs();
+    appState.stateGroups = grouped.states;
+    appState.totalColleges = grouped.total_colleges;
+    appState.totalStates = grouped.total_states;
+    appState.aiqComparison = OFFLINE_AIQ_COMPARISON;
+    appState.overview = getOfflineOverview();
+    appState.shortlist = getOfflineShortlist();
+    renderAll();
+    return;
+  }
+
+  try {
+    const [statesRes, , aiqRes, overviewRes, shortlistRes] = await Promise.all([
+      fetchWithTimeout(`${API_BASE_URL}/api/v1/states`),
+      fetchGroupedCutoffs(),
+      fetchWithTimeout(`${API_BASE_URL}/api/v1/aiq-comparisons`),
+      fetchWithTimeout(`${API_BASE_URL}/api/v1/overview`),
+      fetchWithTimeout(`${API_BASE_URL}/api/v1/shortlist`)
+    ]);
+
+    if (statesRes.ok) {
+      const statesData = await statesRes.json();
+      appState.statesList = statesData.states || [];
+    } else {
+      appState.statesList = getOfflineStatesList();
+    }
+    populateStateDropdown();
+
+    appState.aiqComparison = aiqRes.ok ? await aiqRes.json() : OFFLINE_AIQ_COMPARISON;
+    appState.overview = overviewRes.ok ? await overviewRes.json() : getOfflineOverview();
+    if (shortlistRes.ok) {
+      const slData = await shortlistRes.json();
+      appState.shortlist = slData.items || [];
+    } else {
+      appState.shortlist = getOfflineShortlist();
+    }
+  } catch (err) {
+    console.warn('Error loading live data, using offline cache:', err);
+    appState.apiConnected = false;
+    setApiStatusBadge('offline');
+    appState.statesList = getOfflineStatesList();
+    populateStateDropdown();
+    const grouped = getOfflineGroupedCutoffs();
+    appState.stateGroups = grouped.states;
+    appState.totalColleges = grouped.total_colleges;
+    appState.totalStates = grouped.total_states;
+    appState.aiqComparison = OFFLINE_AIQ_COMPARISON;
+    appState.overview = getOfflineOverview();
+    appState.shortlist = getOfflineShortlist();
+  }
+
+  renderAll();
+};
+
+// --- SHORTLIST MUTATIONS & EXPORT ---
+const isCollegeShortlisted = (college, quota, year) => {
+  const normCollege = String(college || '').trim().toLowerCase();
+  const normQuota = String(quota || '').trim().toLowerCase();
+  return appState.shortlist.some(
+    (item) =>
+      String(item.college || '').trim().toLowerCase() === normCollege &&
+      String(item.quota || '').trim().toLowerCase() === normQuota &&
+      (item.year ?? null) === (year ?? null)
+  );
+};
+
+const handleAddToShortlist = async (payload) => {
+  const strictPayload = { ...payload, college_type: 'G' };
+  if (isCollegeShortlisted(strictPayload.college, strictPayload.quota, strictPayload.year)) {
+    return;
+  }
+
+  if (appState.apiConnected) {
+    try {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/api/v1/shortlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(strictPayload)
+      });
+      if (res.ok || res.status === 409) {
+        const listRes = await fetchWithTimeout(`${API_BASE_URL}/api/v1/shortlist`);
+        if (listRes.ok) {
+          const data = await listRes.json();
+          appState.shortlist = data.items || [];
+          renderAll();
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Shortlist POST failed, falling back to offline:', err);
+    }
+  }
+
+  const list = getOfflineShortlist();
+  list.unshift({
+    id: `LOCAL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    ...strictPayload,
+    created_at: new Date().toISOString()
+  });
+  saveOfflineShortlist(list);
+  appState.shortlist = list;
+  renderAll();
+};
+
+const handleRemoveFromShortlist = async (id) => {
+  if (appState.apiConnected && !String(id).startsWith('LOCAL-')) {
+    try {
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/api/v1/shortlist/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      if (res.ok) {
+        appState.shortlist = appState.shortlist.filter((item) => item.id !== id);
+        renderAll();
+        return;
+      }
+    } catch (err) {
+      console.warn('Shortlist DELETE failed:', err);
+    }
+  }
+
+  const next = getOfflineShortlist().filter((item) => item.id !== id);
+  saveOfflineShortlist(next);
+  appState.shortlist = next;
+  renderAll();
+};
+
+const handleExportShortlist = (format) => {
+  if (appState.apiConnected) {
+    window.open(
+      `${API_BASE_URL}/api/v1/shortlist/export?format=${encodeURIComponent(format)}`,
+      '_blank',
+      'noopener'
     );
-    if (!branchKey) return null;
-    const quotaKey = resolveQuotaKey(entry.cutoffGroup);
-    return quotaKey ? RANK_BAND_20K_TO_29K[branchKey]?.[quotaKey] : null;
-  })();
+    return;
+  }
 
-  if (!quotaData) return '';
+  const items = appState.shortlist;
+  let content = '';
+  let mime = 'text/plain;charset=utf-8';
+  const filename = `ms_general_surgery_shortlist.${format}`;
 
-  const years = [2024, 2025];
-  const yearCards = years.map((year) => {
-    const colleges = quotaData[year] || [];
-    const isClosed = colleges.length === 1 && colleges[0].toLowerCase().includes('closed');
-    const content = isClosed
-      ? `<div class="college-closed">${colleges[0]}</div>`
-      : colleges.map((college) => `<div>${college}</div>`).join('');
+  if (format === 'json') {
+    content = JSON.stringify(items, null, 2);
+    mime = 'application/json';
+  } else {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['ID', 'College', 'College Type', 'Quota', 'Year', 'State', 'Closing Rank', 'Created At'];
+    const rows = items.map((i) => [
+      esc(i.id),
+      esc(i.college),
+      esc(i.college_type || 'G'),
+      esc(i.quota),
+      i.year || '',
+      esc(i.state),
+      i.closing_rank || '',
+      esc(i.created_at)
+    ]);
+    content = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    mime = 'text/csv;charset=utf-8;';
+  }
 
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+// --- RENDERING ---
+const renderRoundRankCell = (openVals, obcVals, selVals, roundKey, activeCat, isRound32026) => {
+  if (isRound32026) {
+    return '<span class="pending-badge">Not Yet Done</span>';
+  }
+  const openVal = openVals[roundKey];
+  if (!activeCat) {
+    const obcVal = obcVals[roundKey];
+    if (obcVal !== null && obcVal !== undefined) {
+      return `
+        <span class="rank-line"><span class="rank-cat-tag">Open</span> ${formatRank(openVal)}</span>
+        <span class="rank-subline">OBC: ${formatRank(obcVal)}</span>
+      `;
+    }
+    return `<span class="rank-line">${formatRank(openVal)}</span>`;
+  }
+  if (activeCat === 'OPEN') {
+    return formatRank(openVal);
+  }
+  const catVal = selVals[roundKey];
+  const baseLine = `<span class="rank-line">${formatRank(catVal)}</span>`;
+  if (openVal !== null && openVal !== undefined) {
+    return `${baseLine}<span class="rank-subline">Open: ${formatRank(openVal)}</span>`;
+  }
+  return baseLine;
+};
+
+const renderStateSections = () => {
+  const yr = appState.selectedYear;
+  const is2026 = yr === '2026';
+  const activeCat = resolveCategoryKey(appState.quota);
+  const round3Header = is2026 ? 'Round 3 (Not Yet Done)' : 'Round 3 AIR';
+
+  const summaryPill = `${appState.totalColleges} Govt college${appState.totalColleges === 1 ? '' : 's'} across ${appState.totalStates} state${appState.totalStates === 1 ? '' : 's'}`;
+
+  if (!appState.stateGroups.length) {
     return `
-      <section class="college-year-card">
-        <h4>${year} Allotted Colleges</h4>
-        <div class="college-stack">
-          ${content}
+      <section class="branch-result">
+        <div class="section-heading-row">
+          <h3>State-Wise Government Medical Colleges — ${escapeHtml(yr)} Cutoffs</h3>
+          <span class="count-pill">${summaryPill}</span>
+        </div>
+        <div class="empty-state">
+          <p>No Government Medical Colleges match the current filters for ${escapeHtml(yr)}. Try clearing the search, switching quota to All, or choosing All States.</p>
         </div>
       </section>
     `;
-  }).join('');
+  }
+
+  const sectionsHtml = appState.stateGroups
+    .map((group) => {
+      const rowsHtml = group.colleges
+        .map((col) => {
+          const openVals = getCategoryYearCutoffs(col, yr, 'OPEN');
+          const obcVals = getCategoryYearCutoffs(col, yr, 'OBC');
+          const selVals = activeCat ? getCategoryYearCutoffs(col, yr, activeCat) : openVals;
+
+          const r1Html = renderRoundRankCell(openVals, obcVals, selVals, 'round_1', activeCat, false);
+          const r2Html = renderRoundRankCell(openVals, obcVals, selVals, 'round_2', activeCat, false);
+          const r3Html = renderRoundRankCell(openVals, obcVals, selVals, 'round_3', activeCat, is2026);
+
+          const bestClosing =
+            selVals.round_3 ??
+            selVals.round_2 ??
+            selVals.round_1 ??
+            openVals.round_3 ??
+            openVals.round_2 ??
+            openVals.round_1 ??
+            null;
+          const displayQuota = activeCat || col.quota;
+          const badgeLabel = activeCat ? `${col.quota} · ${activeCat}` : col.quota;
+          const yearInt = parseInt(yr, 10);
+          const saved = isCollegeShortlisted(col.college_name, displayQuota, yearInt);
+          const payloadAttr = escapeHtml(
+            JSON.stringify({
+              college: col.college_name,
+              college_type: 'G',
+              quota: displayQuota,
+              year: yearInt,
+              state: col.state,
+              closing_rank: bestClosing
+            })
+          );
+
+          const metaBits = [col.city, 'Govt (G)'];
+          if (col.seats) metaBits.push(`${col.seats} seats`);
+
+          return `
+            <tr>
+              <td class="state-college-cell" data-label="College Name">
+                <span class="college-cell-main">${escapeHtml(col.college_name)}</span>
+                <span class="college-meta-sub">${escapeHtml(metaBits.join(' • '))}</span>
+              </td>
+              <td data-label="Quota"><span class="type-badge type-badge--G">${escapeHtml(badgeLabel)}</span></td>
+              <td data-label="Round 1 AIR">${r1Html}</td>
+              <td data-label="Round 2 AIR">${r2Html}</td>
+              <td data-label="${round3Header}">${r3Html}</td>
+              <td data-label="Action">
+                <button
+                  type="button"
+                  class="bookmark-btn${saved ? ' is-saved' : ''}"
+                  data-shortlist-payload="${payloadAttr}"
+                  ${saved ? 'disabled' : ''}
+                >
+                  ${saved ? 'Shortlisted ✓' : '+ Shortlist'}
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      return `
+        <section class="state-section">
+          <div class="state-section-header">
+            <h4>${escapeHtml(group.state)} — Government Medical Colleges (${group.college_count} ${group.college_count === 1 ? 'College' : 'Colleges'})</h4>
+            <span class="type-badge type-badge--G">Govt Only</span>
+          </div>
+          <div class="table-wrap state-table-wrap">
+            <table class="state-cutoffs-table">
+              <thead>
+                <tr>
+                  <th style="width: 34%;">College Name</th>
+                  <th style="width: 11%;">Quota</th>
+                  <th style="width: 13%;">Round 1 AIR</th>
+                  <th style="width: 13%;">Round 2 AIR</th>
+                  <th style="width: 16%;">${round3Header}</th>
+                  <th style="width: 13%;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    })
+    .join('');
 
   return `
-    <div class="branch-allotment-wrap rank-band-wrap">
-      <div class="rank-band-header">
-        <h3 class="rank-band-heading">rank band:20k to 29k</h3>
+    <section class="branch-result">
+      <div class="section-heading-row">
+        <h3>State-Wise Government Medical Colleges — ${escapeHtml(yr)} Cutoffs</h3>
+        <span class="count-pill">${summaryPill}</span>
       </div>
-      <div class="college-list-groups college-lists--side-by-side">
-        ${yearCards}
+      <div class="state-groups-wrap">
+        ${sectionsHtml}
       </div>
-    </div>
+      <p class="source-footnote">
+        Note: Verified MCC &amp; State Government closing ranks are displayed where confirmed; unconfirmed per-college rounds are shown as <strong>—</strong> (never fabricated). ${is2026 ? '2026 Round 3 counselling has not yet been conducted.' : ''}
+      </p>
+    </section>
   `;
 };
 
-const AIQ_CLOSING_RANKS = {
-  "MS General Surgery": {
-    title: "MS General Surgery — AIQ (MCC) Closing Ranks (Open / General)",
-    subtitle: "2025 (Final/Later Rounds) vs. 2026 (Up to Round 2 / Nov 20, 2026)",
-    note: '("Rank drop" = closing at a higher AIR number)',
-    overallContext: "2026 R1: ~14,012 | 2026 R2: ~15,964 | 2025 Final: ~24,781",
-    states: [
-      {
-        state: "1. Andhra Pradesh",
-        closing2025: "~15,357 (final/later AIQ round)",
-        closing2026: "~12,038 (as of Round 2)",
-        trend: "2026 Round 2 is currently 3,319 ranks tighter than 2025's final cutoff, with Round 3 & stray rounds still remaining."
-      },
-      {
-        state: "2. Telangana",
-        closing2025: "~11,968 (Round 3) / up to ~18,418 (later AIQ range)",
-        closing2026: "~9,767 (as of Round 1)",
-        trend: "Early 2026 rounds are tighter than 2025's later movement; Telangana also has fewer government seats (139 vs. AP's 203 and Karnataka's 211)."
-      },
-      {
-        state: "3. Karnataka",
-        closing2025: "~7,249 (R1 Govt Open) / ~2,574–18,043 across AIQ/MNG lists",
-        closing2026: "~11,439 (as of Round 1)",
-        trend: "Karnataka's total MS General Surgery seats rose from 676 to 789 in 2026–27 (97 AIQ seats in MCC matrix), supporting deeper early movement."
-      },
-      {
-        state: "Overall Context (All-India MCC Open)",
-        closing2025: "~24,781 (Final)",
-        closing2026: "R1: ~14,012 | R2: ~15,964",
-        trend: "Benchmark All-India Open cutoffs across early vs final counseling rounds (R1 to R2 movement: ~1,952 ranks)."
-      }
-    ]
-  },
-  "MS Orthopaedics": {
-    title: "MS Orthopaedics — AIQ (MCC) Closing Ranks (Open / General)",
-    subtitle: "2025 vs. 2026 (Up to Round 2 / Nov 20, 2026)",
-    note: '("Rank drop" = closing at a higher AIR number)',
-    overallContext: "2026 Round 1: up to ~27,216 | 2026 Round 2: ~19,430 (across 229 colleges, ~3,649 total MS Orthopaedics seats in India)",
-    states: [
-      {
-        state: "1. Andhra Pradesh",
-        closing2025: "~11,953 in Round 1 (later rounds open further down as candidates upgrade)",
-        closing2026: "Still moving through Round 2 (Nov 20, 2026), with Round 3 & stray rounds ahead",
-        trend: "AP has ~32 colleges offering MS Orthopaedics, with major rank movement typically occurring in Round 3 and Stray Vacancy rounds."
-      },
-      {
-        state: "2. Telangana",
-        closing2025: "Gandhi Medical College: inside ~2,400–3,000s in early rounds (broader state movement across later rounds)",
-        closing2026: "NIMS Hyderabad: ~3,793 | Osmania Medical College: ~9,859 (as of Round 2)",
-        trend: "Telangana has ~35 colleges for MS Orthopaedics; top-tier institutes stay tight while broader movement depends on Round 3 and stray rounds."
-      },
-      {
-        state: "3. Karnataka",
-        closing2025: "Sanjay Gandhi Institute: ~1,800s–2,500s (R1 Open, wider movement across state/later rounds)",
-        closing2026: "BMCRI: ~5,474 | Sanjay Gandhi: ~5,936 | Mysore Medical College: ~7,081 (as of Round 2)",
-        trend: "Karnataka leads southern states in seat volume (~64 colleges and ~309 seats), giving strong depth once early-round seats settle."
-      },
-      {
-        state: "Overall Context (All-India MCC Open)",
-        closing2025: "Available across 229 colleges (~3,649 total seats in India)",
-        closing2026: "R1: up to ~27,216 | R2: ~19,430",
-        trend: "Benchmark across 229 colleges, ~3,649 total MS Orthopaedics seats in India."
-      }
-    ]
-  }
-};
-
-const renderAiqComparisonSection = (entry) => {
-  const branchKey = Object.keys(AIQ_CLOSING_RANKS).find(
-    (name) => normalizeBranch(name) === normalizeBranch(entry.specialization)
-  );
-  if (!branchKey) return '';
-  const data = AIQ_CLOSING_RANKS[branchKey];
+const renderAiqSection = () => {
+  const data = appState.aiqComparison;
   if (!data) return '';
 
-  const quotaKey = resolveQuotaKey(entry.cutoffGroup);
-  if (quotaKey !== 'GM') return '';
-
-  const rows = data.states.map((item) => `
-    <tr>
-      <td class="aiq-state-cell">${item.state}</td>
-      <td class="aiq-cutoff-cell">${item.closing2025}</td>
-      <td class="aiq-cutoff-cell highlight-cell">${item.closing2026}</td>
-      <td class="aiq-trend-cell">${item.trend}</td>
-    </tr>
-  `).join('');
+  const rows = (data.states || [])
+    .map(
+      (item) => `
+      <tr>
+        <td class="aiq-state-cell" data-label="State / Region">${escapeHtml(item.state)}</td>
+        <td class="aiq-cutoff-cell" data-label="2025 AIQ Closing">${escapeHtml(item.closing_2025)}</td>
+        <td class="aiq-cutoff-cell highlight-cell" data-label="2026 AIQ Closing">${escapeHtml(item.closing_2026)}</td>
+        <td class="aiq-trend-cell" data-label="Trend & Key Insights">${escapeHtml(item.trend)}</td>
+      </tr>
+    `
+    )
+    .join('');
 
   return `
     <div class="branch-allotment-wrap aiq-comparison-wrap">
       <div class="aiq-header">
         <div class="aiq-title-row">
-          <h3 class="aiq-heading">${data.title}</h3>
+          <h3 class="aiq-heading">${escapeHtml(data.title)}</h3>
           <span class="aiq-badge">2025 vs 2026</span>
         </div>
-        <p class="aiq-subtitle">${data.subtitle}</p>
-        <p class="aiq-note"><em>${data.note}</em></p>
-        ${data.overallContext ? `
-          <div class="aiq-context-banner">
-            <strong>Overall Context (All-India MCC Open):</strong> ${data.overallContext}
-          </div>
-        ` : ''}
+        <p class="aiq-subtitle">${escapeHtml(data.subtitle)}</p>
+        <p class="aiq-note"><em>${escapeHtml(data.note)}</em></p>
+        ${
+          data.overall_context
+            ? `<div class="aiq-context-banner"><strong>Overall Context (All-India MCC Open):</strong> ${escapeHtml(data.overall_context)}</div>`
+            : ''
+        }
       </div>
       <div class="table-wrap aiq-table-wrap">
         <table class="aiq-table">
@@ -942,7 +711,7 @@ const renderAiqComparisonSection = (entry) => {
               <th style="width: 22%;">State / Region</th>
               <th style="width: 24%;">2025 AIQ Closing</th>
               <th style="width: 24%;">2026 AIQ Closing</th>
-              <th style="width: 30%;">Trend & Key Insights</th>
+              <th style="width: 30%;">Trend &amp; Key Insights</th>
             </tr>
           </thead>
           <tbody>
@@ -954,184 +723,261 @@ const renderAiqComparisonSection = (entry) => {
   `;
 };
 
-const renderCutoffCell = (entry, year) => {
-  const value = entry.cutoffs[year] || '';
-  return `<td class="cutoff-cell"><span class="cutoff-range">${value}</span></td>`;
-};
+const renderOverviewSection = () => {
+  const ov = appState.overview;
+  if (!ov) return '';
 
-const renderCategoryColleges = (entry) => {
-  let collegeLists = entry.collegeLists || (entry.colleges ? [{ year: entry.collegeYear, colleges: entry.colleges }] : []);
-
-  if (!collegeLists.length) {
-    const category = {
-      GM: { column: 'gmColleges', label: 'GM' },
-      '2A / 2AG / OBC': { column: 'obcColleges', label: 'OBC (2A/2AG)' },
-      ME: { column: 'meColleges', label: 'ME' }
-    }[entry.cutoffGroup];
-
-    if (category) {
-      collegeLists = BRANCH_ALLOTMENT_TABLES
-        .filter((table) => normalizeBranch(table.specialization) === normalizeBranch(entry.specialization))
-        .map((table) => ({
-          year: table.year,
-          category: category.label,
-          colleges: String(table[category.column] || '').split(';').map((college) => college.trim()).filter(Boolean)
-        }));
-    }
-  }
-
-  if (!collegeLists.length) return '';
-  const layoutClass = collegeLists.length > 1 ? ' college-lists--side-by-side' : '';
+  const bondCards = (ov.state_bonds || [])
+    .map(
+      (b) => `
+      <article class="bond-card">
+        <h4>${escapeHtml(b.state)}</h4>
+        <p><strong>Stipend:</strong> ${escapeHtml(b.stipend)}</p>
+        <p><strong>Bond:</strong> ${escapeHtml(b.bond_duration)}</p>
+        <p class="bond-notes">${escapeHtml(b.notes)}</p>
+      </article>
+    `
+    )
+    .join('');
 
   return `
-    <div class="branch-allotment-wrap">
-      <div class="college-list-groups${layoutClass}">
-        ${collegeLists.map(({ year, colleges, category }) => `
-          <section>
-            <h3>${year} ${category || entry.collegeCategory || entry.cutoffGroup} Colleges</h3>
-            <div class="college-stack">${colleges.map((college) => `<div>${college}</div>`).join('')}</div>
-          </section>
-        `).join('')}
+    <section class="overview-section">
+      <div class="section-heading-row">
+        <h3>MS General Surgery — Specialty Overview &amp; State Bonds</h3>
+        <span class="count-pill">${escapeHtml(ov.type)} &bull; ${escapeHtml(ov.category_group)}</span>
       </div>
-      ${entry.collegeNote ? `<p class="college-note"><strong>${entry.collegeNote}</strong></p>` : ''}
-    </div>
+      <p class="note" style="margin-top: 0;">${escapeHtml(ov.description)}</p>
+
+      <div class="overview-grid">
+        <div class="overview-card">
+          <h4>Lifestyle</h4>
+          <p>${escapeHtml(ov.lifestyle)}</p>
+        </div>
+        <div class="overview-card">
+          <h4>Emergency Load</h4>
+          <p>${escapeHtml(ov.emergency_load)}</p>
+        </div>
+        <div class="overview-card">
+          <h4>Super-Specialty (MCh / DrNB) Scope</h4>
+          <p>${escapeHtml(ov.ss_scope)}</p>
+        </div>
+        <div class="overview-card">
+          <h4>Private Practice</h4>
+          <p>${escapeHtml(ov.private_practice)}</p>
+        </div>
+      </div>
+
+      <h4 style="margin: 1.1rem 0 0.25rem; font-size: 0.92rem;">State-wise PG Stipend &amp; Service Bond Directory</h4>
+      <div class="bond-grid">
+        ${bondCards}
+      </div>
+    </section>
   `;
 };
 
-const renderResults = (query = '') => {
-  const panel = document.getElementById('resultPanel');
-  const searchTerm = normalizeBranch(query);
-
-  if (!searchTerm) {
-    panel.innerHTML = '';
-    panel.hidden = true;
-    return;
+const renderShortlistPanel = () => {
+  const panel = document.getElementById('shortlistPanel');
+  const countBadge = document.getElementById('shortlistCount');
+  if (countBadge) {
+    countBadge.textContent = String(appState.shortlist.length);
   }
+  if (!panel) return;
 
-  panel.hidden = false;
-  const matches = getMatches(query);
-  if (!matches.length) {
-    panel.innerHTML = '<div class="empty-state"><h2>No matching specialization found</h2><p>Try another branch name.</p></div>';
-    return;
-  }
-
-  const has2026InMatches = matches.some((entry) => entry.cutoffs && entry.cutoffs[2026]);
-  const displayedYears = has2026InMatches ? [...DISPLAYED_YEARS, 2026] : DISPLAYED_YEARS;
-
-  const rows = matches.map((entry) => {
-    const specialization = entry.specialization;
-    return `
-      <article class="branch-result">
-        <div class="branch-header">
-          <div>
-            <span class="meta-tag">${entry.cutoffGroup}</span>
-            <h2>${specialization}</h2>
+  const itemsHtml = appState.shortlist.length
+    ? `<div class="shortlist-list">
+        ${appState.shortlist
+          .map(
+            (item) => `
+          <div class="shortlist-item">
+            <div class="shortlist-item-info">
+              <strong>${escapeHtml(item.college)}</strong>
+              <span class="shortlist-item-meta">
+                Govt (G) &bull; ${escapeHtml(item.quota)}
+                ${item.year ? ` &bull; ${escapeHtml(item.year)}` : ''}
+                ${item.state ? ` &bull; ${escapeHtml(item.state)}` : ''}
+                ${item.closing_rank ? ` &bull; Closing Rank: ${Number(item.closing_rank).toLocaleString('en-IN')}` : ''}
+              </span>
+            </div>
+            <button type="button" class="remove-btn" data-remove-id="${escapeHtml(item.id)}">Remove</button>
           </div>
-        </div>
+        `
+          )
+          .join('')}
+      </div>`
+    : '<p class="empty-state" style="padding: 0.25rem 0;">No Government Medical Colleges shortlisted yet. Click <strong>+ Shortlist</strong> on any college above to save it.</p>';
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Specialization</th>
-                ${displayedYears.map((year) => `<th>${year} Cutoff</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>${specialization}</td>
-                ${displayedYears.map((year) => renderCutoffCell(entry, year)).join('')}
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        ${renderAiqComparisonSection(entry)}
-        ${renderCategoryColleges(entry)}
-        ${renderRankBandSection(entry)}
-      </article>
-    `;
+  panel.innerHTML = `
+    <div class="shortlist-header">
+      <h3>Your Government Surgery Shortlist (${appState.shortlist.length})</h3>
+      <div class="shortlist-actions">
+        <button type="button" id="exportCsvBtn" class="export-btn" ${appState.shortlist.length === 0 ? 'disabled' : ''}>
+          Export CSV
+        </button>
+        <button type="button" id="exportJsonBtn" class="export-btn" ${appState.shortlist.length === 0 ? 'disabled' : ''}>
+          Export JSON
+        </button>
+      </div>
+    </div>
+    ${itemsHtml}
+  `;
+
+  const csvBtn = document.getElementById('exportCsvBtn');
+  const jsonBtn = document.getElementById('exportJsonBtn');
+  if (csvBtn) csvBtn.addEventListener('click', () => handleExportShortlist('csv'));
+  if (jsonBtn) jsonBtn.addEventListener('click', () => handleExportShortlist('json'));
+
+  panel.querySelectorAll('[data-remove-id]').forEach((btn) => {
+    btn.addEventListener('click', () => handleRemoveFromShortlist(btn.getAttribute('data-remove-id')));
   });
+};
 
-  panel.innerHTML = rows.join('');
+const renderResults = () => {
+  const panel = document.getElementById('resultPanel');
+  if (!panel) return;
+
+  panel.innerHTML = `
+    ${renderStateSections()}
+    ${renderAiqSection()}
+    ${renderOverviewSection()}
+  `;
+
+  panel.querySelectorAll('[data-shortlist-payload]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        const payload = JSON.parse(btn.getAttribute('data-shortlist-payload'));
+        handleAddToShortlist(payload);
+      } catch (err) {
+        console.error('Invalid shortlist payload', err);
+      }
+    });
+  });
+};
+
+const renderAll = () => {
+  renderResults();
+  renderShortlistPanel();
+};
+
+// --- THEME MANAGEMENT (UNIFIED WITH StorageManager: neetpg_theme_v1) ---
+const initUnifiedTheme = () => {
+  try {
+    const legacy = localStorage.getItem('theme');
+    if (legacy && !localStorage.getItem('neetpg_theme_v1')) {
+      window.StorageManager.setTheme(legacy);
+      localStorage.removeItem('theme');
+    } else {
+      window.StorageManager.setTheme(window.StorageManager.getTheme());
+    }
+  } catch {
+    document.body.setAttribute('data-theme', 'light');
+  }
+  syncThemeButton();
 };
 
 const syncThemeButton = () => {
   const button = document.getElementById('themeToggle');
   if (!button) return;
-  const mode = localStorage.getItem('theme') || 'light';
+  const mode = window.StorageManager
+    ? window.StorageManager.getTheme()
+    : document.body.dataset.theme || 'light';
   button.textContent = mode === 'dark' ? 'Light mode' : 'Dark mode';
+};
+
+// --- EVENT BINDING ---
+const refreshFilteredViews = async () => {
+  await fetchGroupedCutoffs();
+  renderAll();
 };
 
 const bindControls = () => {
   const welcomeScreen = document.getElementById('welcomeScreen');
   const searchExperience = document.getElementById('searchExperience');
   const appHeader = document.getElementById('appHeader');
-  const input = document.getElementById('branchSearch');
+  const searchInput = document.getElementById('collegeSearch');
   const form = document.getElementById('branchSearchForm');
-  const suggestions = document.getElementById('searchSuggestions');
+  const yearTabs = document.getElementById('yearTabs');
+  const stateSelect = document.getElementById('stateFilter');
+  const quotaGroup = document.getElementById('quotaFilter');
 
   document.getElementById('openSearchBtn').addEventListener('click', () => {
     welcomeScreen.hidden = true;
     appHeader.hidden = false;
     searchExperience.hidden = false;
-    input.focus();
+    if (!appState.stateGroups.length) {
+      loadAllExplorerData();
+    }
+    searchInput.focus();
   });
 
   document.getElementById('backToWelcome').addEventListener('click', () => {
     searchExperience.hidden = true;
     appHeader.hidden = true;
     welcomeScreen.hidden = false;
-    input.value = '';
-    suggestions.hidden = true;
-    renderResults('');
   });
 
-  input.addEventListener('input', () => {
-    document.getElementById('resultPanel').innerHTML = '';
-    document.getElementById('resultPanel').hidden = true;
-    suggestions.replaceChildren();
+  document.getElementById('scrollToShortlistBtn').addEventListener('click', () => {
+    const shortlistPanel = document.getElementById('shortlistPanel');
+    if (shortlistPanel) {
+      shortlistPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
 
-    const branchSuggestions = [...new Set(getMatches(input.value).map((entry) => entry.specialization))];
-    branchSuggestions.forEach((specialization) => {
-      const option = document.createElement('button');
-      option.className = 'search-suggestion';
-      option.type = 'button';
-      option.setAttribute('role', 'option');
-      option.textContent = specialization;
-      option.addEventListener('click', () => {
-        input.value = specialization;
-        suggestions.hidden = true;
-        suggestions.replaceChildren();
-        renderResults(specialization);
+  yearTabs.querySelectorAll('[data-year]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      yearTabs.querySelectorAll('.year-tab').forEach((t) => {
+        t.classList.remove('is-active');
+        t.setAttribute('aria-selected', 'false');
       });
-      suggestions.appendChild(option);
+      tab.classList.add('is-active');
+      tab.setAttribute('aria-selected', 'true');
+      appState.selectedYear = tab.getAttribute('data-year') || '2026';
+      refreshFilteredViews();
     });
-    suggestions.hidden = branchSuggestions.length === 0;
   });
 
-  input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    suggestions.hidden = true;
-    renderResults(input.value);
+  stateSelect.addEventListener('change', () => {
+    appState.stateFilter = stateSelect.value || 'All';
+    refreshFilteredViews();
+  });
+
+  quotaGroup.querySelectorAll('[data-quota]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      quotaGroup.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      appState.quota = btn.getAttribute('data-quota') || '';
+      refreshFilteredViews();
+    });
+  });
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', () => {
+    appState.search = searchInput.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      refreshFilteredViews();
+    }, 180);
   });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    suggestions.hidden = true;
-    renderResults(input.value);
+    clearTimeout(searchTimer);
+    appState.search = searchInput.value;
+    refreshFilteredViews();
   });
 
   document.getElementById('themeToggle').addEventListener('click', () => {
-    const currentTheme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.body.dataset.theme = currentTheme;
-    localStorage.setItem('theme', currentTheme);
+    if (window.StorageManager) {
+      window.StorageManager.toggleTheme();
+    } else {
+      const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.body.dataset.theme = next;
+    }
     syncThemeButton();
   });
 };
+
 document.addEventListener('DOMContentLoaded', () => {
-  const savedTheme = localStorage.getItem('theme') || 'light';
-  document.body.dataset.theme = savedTheme;
+  initUnifiedTheme();
   bindControls();
-  syncThemeButton();
+  loadAllExplorerData();
 });

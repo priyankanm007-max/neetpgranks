@@ -1,48 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NEET PG Cutoff Finder</title>
-    <link rel="stylesheet" href="css/styles.css?v=2026-11-23-aiq-surgery-ortho" />
-  </head>
-  <body data-theme="light">
-    <header id="appHeader" class="topbar" hidden>
-      <div class="brand-wrap">
-        <div class="brand-mark">PG</div>
-        <div>
-          <h1>NEET PG Cutoff Finder</h1>
-        </div>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MS General Surgery — Govt Medical Colleges Cutoff Explorer</title>
+  <link rel="stylesheet" href="css/styles.css?v=2026-12-04-cat-ranks" />
+</head>
+
+<body data-theme="light">
+  <header id="appHeader" class="topbar" hidden>
+    <div class="brand-wrap">
+      <div class="brand-mark">PG</div>
+      <div>
+        <h1>MS General Surgery Explorer</h1>
+        <p class="eyebrow">Government Medical Colleges &bull; State-Wise Rounds (2024–2026)</p>
       </div>
+    </div>
+    <div class="header-actions">
+      <span id="apiStatusBadge" class="api-status api-status--checking" aria-live="polite">Checking API…</span>
       <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme">Dark mode</button>
-    </header>
+    </div>
+  </header>
 
-    <main class="container">
-      <section id="welcomeScreen" class="welcome-screen" aria-label="Medical study welcome screen">
-        <img class="welcome-photo" src="assets/medical-study.jpg" alt="A stethoscope on a pale blue background" />
-        <div class="welcome-title-wrap">
-          <h1>Welcome to Cutoff Rank Portal</h1>
-          <p>For Dr. Deepak Kumar</p>
-        </div>
-        <button id="openSearchBtn" class="open-search-button" type="button" aria-label="Open cutoff search" title="Open cutoff search">
-          <span class="search-icon" aria-hidden="true"></span>
-        </button>
-      </section>
+  <main class="container">
+    <section id="welcomeScreen" class="welcome-screen" aria-label="Medical study welcome screen">
+      <img class="welcome-photo" src="assets/medical-study.jpg" alt="A stethoscope on a pale blue background" />
+      <div class="welcome-title-wrap">
+        <h1>Welcome to Cutoff Rank Portal</h1>
+        <p>For Dr. Deepak Kumar</p>
+      </div>
+      <button id="openSearchBtn" class="open-search-button" type="button" aria-label="Open MS General Surgery explorer"
+        title="Open MS General Surgery explorer">
+        <span class="search-icon" aria-hidden="true"></span>
+      </button>
+    </section>
 
-      <section id="searchExperience" class="search-experience" hidden>
+    <section id="searchExperience" class="search-experience" hidden>
+      <div class="experience-bar">
         <button id="backToWelcome" class="back-button" type="button">&larr; Welcome</button>
-        <form id="branchSearchForm" class="card search-panel">
-          <label for="branchSearch">Search branch name</label>
-          <input id="branchSearch" type="search" placeholder="Enter branch name" autocomplete="off" aria-autocomplete="list" aria-controls="searchSuggestions" />
-          <div id="searchSuggestions" class="search-suggestions" role="listbox" aria-label="Branch suggestions" hidden></div>
-        </form>
+        <button id="scrollToShortlistBtn" class="shortlist-pill-btn" type="button">
+          Shortlist (<span id="shortlistCount">0</span>)
+        </button>
+      </div>
 
-        <section id="resultPanel" class="card results-panel" aria-live="polite" hidden></section>
-      </section>
-    </main>
+      <form id="branchSearchForm" class="card search-panel surgery-controls">
+        <div class="controls-header">
+          <div>
+            <div class="badge-row">
+              <span class="meta-tag">SURG &bull; Clinical Surgical</span>
+              <span class="govt-only-badge">Government Medical Colleges Only (India)</span>
+            </div>
+            <h2>MS General Surgery — All-India State-Wise Cutoffs</h2>
+          </div>
+        </div>
 
-    <script src="js/data.js?v=2026-11-23-aiq-surgery-ortho"></script>
-    <script src="js/storage.js?v=2026-11-23-aiq-surgery-ortho"></script>
-    <script src="js/app.js?v=2026-11-23-aiq-surgery-ortho"></script>
-  </body>
+        <div class="filter-group">
+          <span class="filter-label">Counselling Year &amp; Rounds</span>
+          <div id="yearTabs" class="year-tabs" role="tablist" aria-label="Select counselling year">
+            <button type="button" class="year-tab is-active" data-year="2026" role="tab" aria-selected="true">
+              2026 (R1–R2)
+            </button>
+            <button type="button" class="year-tab" data-year="2025" role="tab" aria-selected="false">
+              2025 (R1–R3)
+            </button>
+            <button type="button" class="year-tab" data-year="2024" role="tab" aria-selected="false">
+              2024 (R1–R3)
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-grid">
+          <div class="filter-group">
+            <label for="stateFilter" class="filter-label">State / UT</label>
+            <select id="stateFilter" class="state-select" aria-label="Filter by Indian state or UT">
+              <option value="All">All States (India)</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-label">Quota / Category</span>
+            <div id="quotaFilter" class="filter-chips" role="group" aria-label="Filter by quota or category">
+              <button type="button" class="filter-chip is-active" data-quota="">All</button>
+              <button type="button" class="filter-chip" data-quota="OPEN">OPEN / GM</button>
+              <button type="button" class="filter-chip" data-quota="OBC">OBC</button>
+              <button type="button" class="filter-chip" data-quota="EWS">EWS</button>
+              <button type="button" class="filter-chip" data-quota="SC">SC</button>
+              <button type="button" class="filter-chip" data-quota="ST">ST</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-input-wrap">
+          <label for="collegeSearch">Search Government Medical College or City</label>
+          <input id="collegeSearch" type="search"
+            placeholder="Search by college or city (e.g., Mumbai, KEM, Hubballi, VMMC, Chennai, Lucknow)..."
+            autocomplete="off" />
+        </div>
+      </form>
+
+      <section id="resultPanel" class="card results-panel" aria-live="polite"></section>
+      <section id="shortlistPanel" class="card shortlist-panel" aria-live="polite"></section>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=2026-12-04-cat-ranks"></script>
+  <script src="js/storage.js?v=2026-12-04-cat-ranks"></script>
+  <script src="js/app.js?v=2026-12-04-cat-ranks"></script>
+</body>
+
 </html>
