@@ -190,8 +190,10 @@ const getOfflineGroupedCutoffs = () => {
         return (
           numOrInf(aCat.round_1) - numOrInf(bCat.round_1) ||
           numOrInf(aCat.round_2) - numOrInf(bCat.round_2) ||
+          numOrInf(aCat.round_3) - numOrInf(bCat.round_3) ||
           numOrInf(aOpen.round_1) - numOrInf(bOpen.round_1) ||
           numOrInf(aOpen.round_2) - numOrInf(bOpen.round_2) ||
+          numOrInf(aOpen.round_3) - numOrInf(bOpen.round_3) ||
           a.college_name.localeCompare(b.college_name)
         );
       });

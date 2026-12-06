@@ -25,8 +25,10 @@ async def ensure_indexes(db: Any) -> None:
     for yr in ("2024", "2025", "2026"):
         await cutoffs.create_index([(f"cutoffs_by_year.{yr}.round_1", ASCENDING)])
         await cutoffs.create_index([(f"cutoffs_by_year.{yr}.round_2", ASCENDING)])
-        await cutoffs.create_index([(f"cutoffs_by_year.{yr}.by_category.OPEN.round_1", ASCENDING)])
-        await cutoffs.create_index([(f"cutoffs_by_year.{yr}.by_category.OBC.round_1", ASCENDING)])
+        for cat in ("OPEN", "OBC", "EWS", "SC", "ST"):
+            await cutoffs.create_index(
+                [(f"cutoffs_by_year.{yr}.by_category.{cat}.round_1", ASCENDING)]
+            )
         if yr != "2026":
             await cutoffs.create_index([(f"cutoffs_by_year.{yr}.round_3", ASCENDING)])
 

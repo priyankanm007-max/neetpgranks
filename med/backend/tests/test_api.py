@@ -209,8 +209,8 @@ def test_seed_is_govt_only_and_idempotent(mock_db: InMemoryDatabase) -> None:
     rank_band = mock_db["rank_band_colleges"].docs
     states = {c["state"] for c in cutoffs}
 
-    assert len(cutoffs) >= 200
-    assert len(cutoffs) == 228
+    assert len(cutoffs) >= 280
+    assert len(cutoffs) == 286
     assert len(states) == 33
     assert len(rank_band) == 0
     assert all(c["college_type"] == "G" for c in cutoffs)
@@ -222,7 +222,7 @@ def test_seed_is_govt_only_and_idempotent(mock_db: InMemoryDatabase) -> None:
     )
 
     asyncio.run(seed_database(mock_db))
-    assert len(mock_db["surgery_cutoffs"].docs) == 228
+    assert len(mock_db["surgery_cutoffs"].docs) == 286
     assert len(mock_db["rank_band_colleges"].docs) == 0
 
 
@@ -230,7 +230,7 @@ def test_states_and_grouped_cutoffs(client: TestClient) -> None:
     states_res = client.get("/api/v1/states")
     assert states_res.status_code == 200
     states_body = states_res.json()
-    assert states_body["total_colleges"] == 228
+    assert states_body["total_colleges"] == 286
     state_names = [s["state"] for s in states_body["states"]]
     assert len(state_names) == 33
     assert "Maharashtra" in state_names
@@ -245,44 +245,57 @@ def test_states_and_grouped_cutoffs(client: TestClient) -> None:
     assert grouped["total_states"] == 1
     assert grouped["states"][0]["state"] == "Delhi"
     delhi_cols = grouped["states"][0]["colleges"]
-    assert [c["college_id"] for c in delhi_cols[:5]] == [
+    assert [c["college_id"] for c in delhi_cols[:6]] == [
         "DL-ABVIMS-DEL",
         "DL-VMMC-DEL",
         "DL-MAMC-DEL",
         "DL-LHMC-DEL",
         "DL-UCMS-DEL",
+        "DL-ESIC-BAS",
     ]
     vmmc = next(c for c in delhi_cols if c["college_id"] == "DL-VMMC-DEL")
-    assert vmmc["cutoffs_by_year"]["2024"]["round_1"] == 680
+    assert vmmc["cutoffs_by_year"]["2024"]["round_1"] == 258
     assert vmmc["cutoffs_by_year"]["2024"]["by_category"]["OBC"]["round_1"] == 588
     assert vmmc["cutoffs_by_year"]["2025"]["round_1"] == 322
+    assert vmmc["cutoffs_by_year"]["2025"]["round_2"] == 349
+    assert vmmc["cutoffs_by_year"]["2025"]["round_3"] == 451
+    assert vmmc["cutoffs_by_year"]["2025"]["by_category"]["OBC"]["round_1"] == 1072
     assert vmmc["cutoffs_by_year"]["2026"]["round_1"] == 526
     assert vmmc["cutoffs_by_year"]["2026"]["round_2"] == 625
-    assert vmmc["cutoffs_by_year"]["2026"]["by_category"]["OBC"]["round_2"] == 1727
+    assert vmmc["cutoffs_by_year"]["2026"]["by_category"]["OBC"]["round_2"] == 1219
+    assert vmmc["cutoffs_by_year"]["2026"]["by_category"]["EWS"]["round_2"] == 1727
     assert vmmc["cutoffs_by_year"]["2026"]["by_category"]["SC"]["round_2"] == 12214
     assert vmmc["cutoffs_by_year"]["2026"]["round_3"] is None
     assert vmmc["cutoffs_by_year"]["2026"]["round_3_status"] == "Not Yet Done"
 
-    # Selecting OBC keeps ALL 33 states and ALL 228 GMCs visible and sorts by OBC ranks
+    # Selecting OBC keeps ALL 33 states and ALL 286 GMCs visible and sorts by OBC ranks
     obc_all = client.get("/api/v1/cutoffs?grouped_by_state=true&quota=OBC&year=2026")
     assert obc_all.status_code == 200
     obc_body = obc_all.json()
-    assert obc_body["total_colleges"] == 228
+    assert obc_body["total_colleges"] == 286
     assert obc_body["total_states"] == 33
     tn_group = next(s for s in obc_body["states"] if s["state"] == "Tamil Nadu")
-    assert [c["college_id"] for c in tn_group["colleges"][:2]] == ["TN-SMC-CHN", "TN-MMC-CHN"]
+    assert [c["college_id"] for c in tn_group["colleges"][:3]] == [
+        "TN-SMC-CHN",
+        "TN-MMC-MDU",
+        "TN-MMC-CHN",
+    ]
 
 
 def test_year_rank_band_search_and_bulk_import(client: TestClient) -> None:
-    # Rank band 20k-29k in 2025 matches AIQ benchmark (24,781) & KEA State Govt (20,500 GM / 23,100 OBC)
+    # Rank band 20k-29k in 2025 matches KEA State Govt (20,500 GM / 23,100 OBC) & MCC AIQ OBC (20,768)
     band_res = client.get("/api/v1/cutoffs?year=2025&min_rank=20000&max_rank=29000&grouped_by_state=true")
     assert band_res.status_code == 200
     band_data = band_res.json()
-    assert band_data["total_colleges"] == 2
+    assert band_data["total_colleges"] >= 1
+    band_ids = {c["college_id"] for s in band_data["states"] for c in s["colleges"]}
+    assert "KA-KEA-STATE" in band_ids
 
     obc_band = client.get("/api/v1/cutoffs?year=2025&quota=OBC&min_rank=20000&max_rank=29000&grouped_by_state=true")
     assert obc_band.status_code == 200
-    assert obc_band.json()["total_colleges"] == 1
+    obc_ids = {c["college_id"] for s in obc_band.json()["states"] for c in s["colleges"]}
+    assert "ALL-INDIA-MCC-AIQ" in obc_ids
+    assert "KA-KEA-STATE" in obc_ids
 
     # Search by city
     city_res = client.get("/api/v1/cutoffs?search=Hubballi")

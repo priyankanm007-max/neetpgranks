@@ -62,18 +62,24 @@ def _college_sort_key(
 
     cat_r1 = target_cat.round_1 if target_cat else None
     cat_r2 = target_cat.round_2 if target_cat else None
+    cat_r3 = target_cat.round_3 if target_cat else None
     open_r1 = open_cat.round_1 if open_cat else None
     open_r2 = open_cat.round_2 if open_cat else None
+    open_r3 = open_cat.round_3 if open_cat else None
 
     return (
         cat_r1 is None,
         cat_r1 if cat_r1 is not None else 0,
         cat_r2 is None,
         cat_r2 if cat_r2 is not None else 0,
+        cat_r3 is None,
+        cat_r3 if cat_r3 is not None else 0,
         open_r1 is None,
         open_r1 if open_r1 is not None else 0,
         open_r2 is None,
         open_r2 if open_r2 is not None else 0,
+        open_r3 is None,
+        open_r3 if open_r3 is not None else 0,
         col.college_name.lower(),
     )
 
